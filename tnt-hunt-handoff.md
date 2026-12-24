@@ -25,6 +25,7 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
 - Guess-limit mode only.
 - Flags show the guess number and a colour-coded hot/cold word. Never show the
   number of blocks.
+- 60 shared flags to start with, because the kids use about 50. Lower it as they improve.
 - Flagging the TNT wins.
 - Each block can only be flagged once. Trying again plays an error sound and places nothing.
 - When the last player leaves the world, the game resets: flags, TNT and helpers.
@@ -54,10 +55,11 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
   helper, so digging it up in a solo game loses straight away.
 
 ## Proposed details (suggested, not specifically confirmed)
-- 24 shared flags, as in the original.
 - The arena is centred on whoever starts the game. Each round starts somewhere fresh,
   because a normal world can't easily be reset after an explosion.
-- Final blast smaller than the original's (explosion power 32).
+- Final blast has power 10, smaller than the original's 32.
+- Players who die respawn where the round started.
+- If the TNT's block falls (sand or gravel), the TNT moves down with it.
 - The TNT replaces a natural ground block, never water, leaves or tree trunks.
 - Keep the "(CLOSEST)" label.
 - One "game wand" item opens a menu (Start, Stop, settings). No typed commands.
@@ -84,18 +86,20 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
 - Step 2, flags with floating labels: tested on the laptop, iPads and Switch. All colours
   are readable. Labels disappear when the world is reopened, which is what we want.
 - Step 3, hidden TNT and real clues: tested in the game. Hiding is instant and the clues
-  feel right. The kids use about 50 flags a round so far. Fixes for night, mobs, flags
-  lost on death and TNT under water are built but not yet tested in the game.
-- Step 4, game rules: 24 shared flags, running out, helpers, explosion.
+  feel right. The kids use about 50 flags a round so far. Respawning with the
+  flag and keeping the TNT out of water are also confirmed.
+- Step 4, game rules (shared flags, running out, helpers, explosion): built and passing
+  simulated rounds, not yet tested in the game.
 - Step 5, wand menu, sounds, arena edge.
 - Step 6, full play test, then the Realm.
 
 ## Working on it
 - `npm run local-deploy` builds and copies the pack into Minecraft on the laptop.
-- `npm test` checks the clue and block rules. `npm run lint` checks the code style.
+- `npm test` checks the rules and plays simulated rounds. `npm run lint` checks the code style.
 - `npm run mcaddon` makes `dist/packages/tnt_hunt.mcaddon`.
 - Temporary: sneak and use the flag to start a round.
-  `/scriptevent tnthunt:reveal` shows where the TNT is (needs cheats on).
+  `/scriptevent tnthunt:reveal` shows where the TNT is and `/scriptevent tnthunt:stop`
+  ends the round (both need cheats on).
 ## Install and test notes (verify before relying on them)
 - Import the pack on the iPad (Switch can't import files); Switch gets it on joining.
 - On the Realm, upload to an empty world slot. Only one slot is active at a time.
