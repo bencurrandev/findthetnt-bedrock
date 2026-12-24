@@ -1,0 +1,14 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tnthunt:flag",
+      "menu_category": { "category": "items" }
+    },
+    "components": {
+      "minecraft:icon": "tnthunt_flag",
+      "minecraft:display_name": { "value": "TNT Flag" },
+      "minecraft:max_stack_size": 64
+    }
+  }
+}

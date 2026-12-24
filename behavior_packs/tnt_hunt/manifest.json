@@ -1,0 +1,28 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "TNT Hunt",
+    "description": "Find the hidden TNT before you run out of flags!",
+    "uuid": "5f52c9d3-fad4-4be9-b6cd-c52e78d94738",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 70]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "6cbbddbb-dcbe-4156-9d37-bb0ecfc25fa4",
+      "version": [0, 1, 0]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "3364700f-3391-48ce-9e1b-ead73f7c9363",
+      "version": [0, 1, 0],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.12.0" },
+    { "uuid": "a4e809ec-cde0-474c-8edc-a9831ed81b4a", "version": [0, 1, 0] }
+  ]
+}
