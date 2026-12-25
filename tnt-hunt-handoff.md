@@ -55,8 +55,9 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
   helper, so digging it up in a solo game loses straight away.
 
 ## Proposed details (suggested, not specifically confirmed)
-- The arena is centred on whoever starts the game. Each round starts somewhere fresh,
-  because a normal world can't easily be reset after an explosion.
+- The arena is centred on whoever starts the game.
+- The ground around the TNT is saved just before the blast and put back when the next
+  round starts, even after quitting. Holes that players dig elsewhere stay.
 - Final blast has power 10, smaller than the original's 32.
 - Players who die respawn where the round started.
 - If the TNT's block falls (sand or gravel), the TNT moves down with it.
@@ -88,8 +89,10 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
 - Step 3, hidden TNT and real clues: tested in the game. Hiding is instant and the clues
   feel right. The kids use about 50 flags a round so far. Respawning with the
   flag and keeping the TNT out of water are also confirmed.
-- Step 4, game rules (shared flags, running out, helpers, explosion): built and passing
-  simulated rounds, not yet tested in the game.
+- Step 4, game rules (shared flags, running out, helpers, explosion):
+  tested in the game. The blast size and 60 flags are both right, and the kids have won
+  rounds on their own.
+- Crater repair: built and passing simulated rounds, not yet tested in the game.
 - Step 5, wand menu, sounds, arena edge.
 - Step 6, full play test, then the Realm.
 

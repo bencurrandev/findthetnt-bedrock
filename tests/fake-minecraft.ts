@@ -25,6 +25,7 @@ export class ItemStack {
 }
 export const ItemLockMode = { inventory: "inventory" };
 export const Difficulty = { Peaceful: "Peaceful" };
+export const StructureSaveMode = { World: "World" };
 export const TimeOfDay = { Noon: 6000 };
 
 /** Blocks that differ from the flat grass world. */
@@ -42,6 +43,7 @@ export class Block {
     const natural = y > GROUND_Y ? "air" : y === GROUND_Y ? "grass_block" : "dirt";
     return `minecraft:${changedBlocks.get(`${x},${y},${z}`) ?? natural}`;
   }
+  readonly isLiquid = false;
   get isAir() {
     return this.typeId === "minecraft:air";
   }
@@ -53,18 +55,29 @@ export class Block {
   }
 }
 
+/** Every block within this distance of an explosion is destroyed. */
+export const BLAST_RADIUS = 5;
 export const explosions: Position[] = [];
 export const overworld = {
   id: "minecraft:overworld",
   getBlock: (location: Position): Block => new Block(overworld, location),
   getTopmostBlock: ({ x, z }: { x: number; z: number }): Block => new Block(overworld, { x, y: GROUND_Y, z }),
-  createExplosion: (location: Position) => explosions.push(location),
+  heightRange: { min: -64, max: 320 },
+  createExplosion: (location: Position) => {
+    explosions.push(location);
+    const centre = { x: Math.floor(location.x), y: Math.floor(location.y), z: Math.floor(location.z) };
+    for (let x = -BLAST_RADIUS; x <= BLAST_RADIUS; x++)
+      for (let y = -BLAST_RADIUS; y <= BLAST_RADIUS; y++)
+        for (let z = -BLAST_RADIUS; z <= BLAST_RADIUS; z++)
+          setBlock({ x: centre.x + x, y: centre.y + y, z: centre.z + z }, "air");
+  },
   spawnParticle: () => {},
   spawnItem: () => {},
 };
 
 export class Player {
   readonly dimension = overworld;
+  isValid = true;
   location = { x: 0.5, y: GROUND_Y + 1, z: 0.5 };
   sounds: string[] = [];
   actionBar = "";
@@ -111,7 +124,24 @@ export const system = { currentTick: 0, waitTicks: async () => {} };
 
 export let labels: TextPrimitive[] = [];
 export const loadedAreas = new Set<string>();
+/** Saved ground: every changed block at the time, and the corner it was saved from. */
+const structures = new Map<string, { corner: Position; blocks: Map<string, string> }>();
+const properties = new Map<string, unknown>();
+export const hasSavedGround = () => structures.size > 0;
 export const world = {
+  getDynamicProperty: (name: string) => properties.get(name),
+  setDynamicProperty: (name: string, value: unknown) => properties.set(name, value),
+  structureManager: {
+    delete: (name: string) => structures.delete(name),
+    createFromWorld: (name: string, _: unknown, corner: Position) =>
+      structures.set(name, { corner, blocks: new Map(changedBlocks) }),
+    place: (name: string, _: unknown, location: Position) => {
+      const saved = structures.get(name);
+      if (!saved || JSON.stringify(saved.corner) !== JSON.stringify(location)) throw new Error("bad placement");
+      changedBlocks.clear();
+      saved.blocks.forEach((typeId, key) => changedBlocks.set(key, typeId));
+    },
+  },
   players: [] as Player[],
   gameRules: {},
   getAllPlayers: () => world.players,
@@ -133,6 +163,8 @@ export function resetFakes(...names: string[]): Player[] {
   world.players = names.map((name) => new Player(name));
   changedBlocks.clear();
   explosions.length = 0;
+  structures.clear();
+  properties.clear();
   system.currentTick = 0;
   return world.players;
 }

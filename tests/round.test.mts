@@ -167,3 +167,34 @@ test("players return to where the round started after dying", async () => {
   game.returnToArena(players[1]);
   assert.deepEqual(players[1].location, home);
 });
+
+test("the next round repairs the crater and lifts out anyone standing in it", async () => {
+  const { players, tnt } = await start("A", "B");
+  game.digUpTnt(players[0]);
+  game.digUpTnt(players[1]);
+  await settle();
+  assert.equal(blockAt(tnt).isAir, true, "the blast leaves a crater to look at");
+
+  players[1].location = { x: tnt.x + 0.5, y: tnt.y - 3, z: tnt.z + 0.5 };
+  await game.startRound(players[0]);
+  assert.equal(blockAt(tnt).typeId, "minecraft:grass_block");
+  assert.equal(players[1].location.y, tnt.y + 1);
+  assert.equal(game.isRoundRunning(), true);
+  assert.equal(fake.hasSavedGround(), false);
+  assert.equal(fake.loadedAreas.size, 0);
+});
+
+test("a round started straight after the explosion still repairs the crater", async () => {
+  const { players, tnt } = await start("A");
+  game.digUpTnt(players[0]);
+  await game.startRound(players[0]);
+  assert.equal(fake.explosions.length, 1);
+  assert.equal(blockAt(tnt).typeId, "minecraft:grass_block");
+});
+
+test("winning leaves nothing to repair", async () => {
+  const { players, tnt } = await start("A");
+  game.placeFlag(players[0], blockAt(tnt));
+  await settle();
+  assert.equal(fake.hasSavedGround(), false);
+});

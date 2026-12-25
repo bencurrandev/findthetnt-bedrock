@@ -1,7 +1,8 @@
 import { Block, Dimension, Player, TextPrimitive, Vector3, system, world } from "@minecraft/server";
-import { ARENA_SIZE, explodeTnt, pickHidingPlace } from "./arena";
+import { ARENA_SIZE, pickHidingPlace } from "./arena";
 import { isCover } from "./blocks";
 import { Clue, clueFor, distanceBetween, flagText } from "./clues";
+import { explodeTnt, repairCrater } from "./craters";
 import { ensureFlag } from "./flag-item";
 import { setUpWorld } from "./world-setup";
 
@@ -71,7 +72,7 @@ export const isRoundRunning = (): boolean => round !== undefined;
 
 export async function startRound(player: Player): Promise<void> {
   if (isStarting) return;
-  const { dimension, location } = player;
+  const { dimension } = player;
   if (dimension.id !== "minecraft:overworld") {
     refuse(player, "Start the game in the Overworld");
     return;
@@ -82,6 +83,12 @@ export async function startRound(player: Player): Promise<void> {
     resetRound();
     setUpWorld();
     world.sendMessage("§eHiding the TNT...");
+    await repairCrater(dimension);
+    if (!player.isValid) {
+      world.sendMessage("§cThe player who started the round left. Start again!");
+      return;
+    }
+    const { location } = player;
     const tnt = await pickHidingPlace(dimension, location);
     if (world.getAllPlayers().length === 0) return;
     if (!tnt) {
@@ -117,7 +124,7 @@ function loseRound({ dimension, tnt }: Round, reason: string): void {
   addLabel(dimension, tnt, "§l§cTHE TNT WAS HERE!");
   world.sendMessage(`§c${reason} The TNT was at ${tnt.x}, ${tnt.y}, ${tnt.z}.`);
   announce("§cBOOM!", "random.explode");
-  explodeTnt(dimension, tnt).catch((error) => console.error(`Could not explode the TNT: ${error}`));
+  explodeTnt(dimension, tnt);
 }
 
 /** Flagging a plant or thin snow counts as flagging the ground underneath it. */
