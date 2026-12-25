@@ -100,8 +100,7 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
 - Crater repair: tested in the game. Clearing dropped items from the crater is built but
   not yet confirmed in the game.
 - Step 5, wand menu, sounds, arena edge: tested in the game, with no slowdown.
-- Random start position in the arena: built and passing simulated rounds, not yet tested
-  in the game.
+- Random start position in the arena: tested in the game. Difficulty feels right.
 - Step 6, full play test, then the Realm.
 
 ## Working on it
