@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MinecraftBlockTypes } from "@minecraft/vanilla-data";
+import * as arena from "../scripts/arena-edge.ts";
 import * as blocks from "../scripts/blocks.ts";
 import * as clues from "../scripts/clues.ts";
 
@@ -67,4 +68,16 @@ test("the search looks under trees and plants but not water, buildings or ground
   for (const id of ["water", "waterlily", "oak_planks", ...[...blocks.GROUND_BLOCKS].map((b) => b.slice(10))]) {
     assert.equal(blocks.isAboveGround(`minecraft:${id}`), false, id);
   }
+});
+
+test("the start is anywhere in the arena, but at least 10 blocks from every edge", (t) => {
+  const start = { x: -30.5, y: 70, z: 200.5 };
+  const distances = (roll: number) => {
+    t.mock.method(Math, "random", () => roll);
+    const corner = arena.randomCornerAround(start);
+    assert.ok(arena.isInArena(corner, start));
+    return [start.x - corner.x, start.z - corner.z];
+  };
+  assert.deepEqual(distances(0), [10.5, 10.5]);
+  assert.deepEqual(distances(0.9999999), [117.5, 117.5]);
 });

@@ -8,7 +8,7 @@ const menuOpen = new Set<string>();
 async function showStartMenu(player: Player): Promise<void> {
   const { selection } = await new ActionFormData()
     .title("TNT Hunt")
-    .body("Find the hidden TNT before your team runs out of flags!\n\nThe arena will be centred on you.")
+    .body("Find the hidden TNT before your team runs out of flags!\n\nThe arena will appear somewhere around you.")
     .button("Start game")
     .show(player);
   if (selection === 0) await startRound(player);

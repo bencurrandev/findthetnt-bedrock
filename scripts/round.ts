@@ -1,6 +1,6 @@
 import { Block, Dimension, MolangVariableMap, Player, TextPrimitive, Vector3, system, world } from "@minecraft/server";
 import { pickHidingPlace } from "./arena";
-import { ARENA_SIZE, Corner, cornerAround, edgePointsNear, isInArena } from "./arena-edge";
+import { ARENA_SIZE, Corner, edgePointsNear, isInArena, randomCornerAround } from "./arena-edge";
 import { isCover } from "./blocks";
 import { Clue, clueFor, distanceBetween, flagText } from "./clues";
 import { explodeTnt, repairCrater } from "./craters";
@@ -94,7 +94,7 @@ export async function startRound(player: Player): Promise<void> {
       return;
     }
     const { location } = player;
-    const arena = cornerAround(location);
+    const arena = randomCornerAround(location);
     const tnt = await pickHidingPlace(dimension, arena);
     if (world.getAllPlayers().length === 0) return;
     if (!tnt) {
@@ -104,7 +104,7 @@ export async function startRound(player: Player): Promise<void> {
     round = { dimension, arena, tnt, flags: new Map(), helpers: new Set() };
     respawnPlace = { dimension, location };
     world.sendMessage(
-      `§aThe TNT is hidden! It's within ${ARENA_SIZE / 2} blocks north, south, east or west of here.\n` +
+      `§aThe TNT is hidden! Explore to find the purple edge of the arena.\n` +
         `§eYour team has ${FLAG_LIMIT} flags to share. Don't dig up the TNT!`
     );
     world.getAllPlayers().forEach(ensureGameItems);

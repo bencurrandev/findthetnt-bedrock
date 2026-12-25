@@ -1,5 +1,5 @@
 /** Where the arena is and how its edge is drawn. No Minecraft imports, so it can be unit tested. */
-import { Position } from "./clues";
+import type { Position } from "./clues";
 
 export const ARENA_SIZE = 128;
 
@@ -9,6 +9,8 @@ export interface Corner {
   z: number;
 }
 
+/** The game never starts closer to the edge than this. */
+const START_MARGIN = 10;
 /** How close a player must be before they see the edge. */
 const VISIBLE_DISTANCE = 12;
 /** How far along the edge is drawn, either side of the player. */
@@ -16,8 +18,10 @@ const DRAWN_LENGTH = 10;
 const SPACING = 2;
 const HEIGHTS = [0.5, 2, 3.5];
 
-export function cornerAround(centre: Position): Corner {
-  return { x: Math.floor(centre.x) - ARENA_SIZE / 2, z: Math.floor(centre.z) - ARENA_SIZE / 2 };
+/** Places the arena at random around the starting player, so they could be anywhere inside it. */
+export function randomCornerAround(start: Position): Corner {
+  const randomOffset = () => START_MARGIN + Math.floor(Math.random() * (ARENA_SIZE - START_MARGIN * 2));
+  return { x: Math.floor(start.x) - randomOffset(), z: Math.floor(start.z) - randomOffset() };
 }
 
 export function isInArena(corner: Corner, { x, z }: Corner): boolean {

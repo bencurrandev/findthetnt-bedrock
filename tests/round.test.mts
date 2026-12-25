@@ -24,7 +24,15 @@ type Position = { x: number; y: number; z: number };
 async function start(...names: string[]) {
   const players = fake.resetFakes(...names);
   game.resetRound();
-  await game.startRound(players[0]);
+  // Put the start in the middle of the arena, so tests know where the edges are. The TNT is still random.
+  const { random } = Math;
+  let calls = 0;
+  Math.random = () => (++calls <= 2 ? 0.5 : random());
+  try {
+    await game.startRound(players[0]);
+  } finally {
+    Math.random = random;
+  }
   game.revealTnt();
   const marker = fake.labels.pop().location;
   const tnt: Position = { x: marker.x - 0.5, y: marker.y - 1.75, z: marker.z - 0.5 };

@@ -20,7 +20,8 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
 ## First version: agreed design
 - Team play: shared flags, win or lose together.
 - Normal world generation in survival, not a flat arena.
-- Arena is 128x128.
+- Arena is 128x128, placed at random around whoever starts the game, so they could be
+  anywhere inside it but at least 10 blocks from the edge.
 - The TNT is hidden at the surface only. No digging is needed yet.
 - Guess-limit mode only.
 - Flags show the guess number and a colour-coded hot/cold word. Never show the
@@ -60,7 +61,6 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
   helper, so digging it up in a solo game loses straight away.
 
 ## Proposed details (suggested, not specifically confirmed)
-- The arena is centred on whoever starts the game.
 - The ground around the TNT is saved just before the blast and put back when the next
   round starts, even after quitting. Holes that players dig elsewhere stay.
 - Final blast has power 10, smaller than the original's 32.
@@ -74,6 +74,7 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
 - Hide the TNT underground, up to 32 blocks down, then try 64. Any natural block can
   be the TNT. Players craft their own digging tools. Probably needs more flags.
 - Hostile mobs as a difficulty setting.
+- A "Large" 256x256 arena in the wand menu, with more flags.
 - Timed mode, competition mode, difficulty levels, other arena sizes.
 - If the kids dig everywhere on purpose, make digging up the TNT cost some flags.
 
@@ -97,9 +98,10 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
   tested in the game. The blast size and 60 flags are both right, and the kids have won
   rounds on their own.
 - Crater repair: tested in the game. Clearing dropped items from the crater is built but
-  not yet tested in the game.
-- Step 5, wand menu, sounds, arena edge: built and passing simulated rounds, not yet
-  tested in the game.
+  not yet confirmed in the game.
+- Step 5, wand menu, sounds, arena edge: tested in the game, with no slowdown.
+- Random start position in the arena: built and passing simulated rounds, not yet tested
+  in the game.
 - Step 6, full play test, then the Realm.
 
 ## Working on it
