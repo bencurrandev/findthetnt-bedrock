@@ -1,0 +1,15 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tnthunt:wand",
+      "menu_category": { "category": "items" }
+    },
+    "components": {
+      "minecraft:icon": "tnthunt_wand",
+      "minecraft:display_name": { "value": "Game Wand" },
+      "minecraft:hand_equipped": true,
+      "minecraft:max_stack_size": 1
+    }
+  }
+}

@@ -2,6 +2,7 @@
   "resource_pack_name": "tnt_hunt",
   "texture_name": "atlas.items",
   "texture_data": {
-    "tnthunt_flag": { "textures": "textures/items/flag" }
+    "tnthunt_flag": { "textures": "textures/items/flag" },
+    "tnthunt_wand": { "textures": "textures/items/wand" }
   }
 }

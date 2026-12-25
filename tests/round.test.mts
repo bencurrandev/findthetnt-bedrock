@@ -5,23 +5,25 @@ import { build } from "esbuild";
 // Bundle the real game code with the stand-in for Minecraft.
 const bundle = await build({
   stdin: {
-    contents: `export * from "./scripts/round"; export * as fake from "./tests/fake-minecraft";`,
+    contents: `export * from "./scripts/round"; export * from "./scripts/menu";
+      export * as fake from "./tests/fake-minecraft"; export * as ui from "./tests/fake-server-ui";`,
     resolveDir: process.cwd(),
     loader: "ts",
   },
-  alias: { "@minecraft/server": "./tests/fake-minecraft.ts" },
+  alias: { "@minecraft/server": "./tests/fake-minecraft.ts", "@minecraft/server-ui": "./tests/fake-server-ui.ts" },
   bundle: true,
   format: "esm",
   write: false,
 });
 const code = Buffer.from(bundle.outputFiles[0].text).toString("base64");
 const game = await import(`data:text/javascript;base64,${code}`);
-const { fake } = game;
+const { fake, ui } = game;
 
 type Position = { x: number; y: number; z: number };
 
 async function start(...names: string[]) {
   const players = fake.resetFakes(...names);
+  game.resetRound();
   await game.startRound(players[0]);
   game.revealTnt();
   const marker = fake.labels.pop().location;
@@ -29,16 +31,17 @@ async function start(...names: string[]) {
   return { players, tnt };
 }
 const blockAt = (location: Position) => fake.overworld.getBlock(location);
-/** A ground block some distance east of the TNT. */
-const near = (tnt: Position, offset: number) => blockAt({ ...tnt, x: tnt.x + offset });
+/** A ground block some distance from the TNT, towards the middle so it stays in the arena. */
+const near = (tnt: Position, offset: number) => blockAt({ ...tnt, x: tnt.x + (tnt.x < 0 ? offset : -offset) });
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-test("the TNT is hidden inside the arena and everyone gets a protected flag", async () => {
+test("the TNT is hidden inside the arena and everyone gets a protected flag and wand", async () => {
   const { players, tnt } = await start("A", "B");
   assert.ok(tnt.x >= -64 && tnt.x < 64 && tnt.z >= -64 && tnt.z < 64 && tnt.y === fake.GROUND_Y);
   for (const player of players) {
     assert.equal(player.slots[0].typeId, "tnthunt:flag");
-    assert.equal(player.slots[0].keepOnDeath, true);
+    assert.equal(player.slots[1].typeId, "tnthunt:wand");
+    assert.ok(player.slots[0].keepOnDeath && player.slots[1].keepOnDeath);
     assert.match(player.actionBar, /Flags left: 60/);
   }
   assert.equal(fake.loadedAreas.size, 0);
@@ -146,7 +149,7 @@ test("helpers are normal players in the next round", async () => {
   game.digUpTnt(players[0]);
   game.resetRound();
   await game.startRound(players[0]);
-  game.placeFlag(players[0], blockAt({ x: 200, y: fake.GROUND_Y, z: 0 }));
+  game.placeFlag(players[0], blockAt({ x: 0, y: fake.GROUND_Y - 1, z: 0 }));
   assert.equal(fake.labels.length, 1);
 });
 
@@ -213,4 +216,67 @@ test("the repair clears items dropped in the crater, but not flags or items else
     fake.droppedItems.map(({ typeId }: { typeId: string }) => typeId),
     ["tnthunt:flag", "minecraft:diamond"]
   );
+});
+
+test("a flag outside the arena is refused and doesn't use one up", async () => {
+  const { players } = await start("A");
+  for (const x of [-65, 64]) {
+    game.placeFlag(players[0], blockAt({ x, y: fake.GROUND_Y, z: 0 }));
+    assert.match(players[0].actionBar, /outside the arena/);
+  }
+  assert.equal(game.flagsLeft(), 60);
+  assert.equal(fake.labels.length, 0);
+});
+
+test("the edge only shows to players close to it", async () => {
+  const { players } = await start("A", "B");
+  players[1].location = { x: 60, y: 65, z: 0 };
+  game.showArenaEdge();
+  assert.equal(players[0].particles, 0);
+  assert.ok(players[1].particles > 0);
+});
+
+test("flags play the clue's sound", async () => {
+  const { players, tnt } = await start("A");
+  for (const offset of [3, 20, 60]) game.placeFlag(players[0], near(tnt, offset));
+  assert.deepEqual(fake.worldSounds, ["random.fizz", "note.pling", "random.glass"]);
+});
+
+test("the wand starts a game, and stopping needs a second yes", async () => {
+  const [player] = fake.resetFakes("A");
+  game.resetRound();
+  ui.presses.push(undefined);
+  await game.openMenu(player);
+  assert.equal(game.isRoundRunning(), false, "closing the menu does nothing");
+
+  ui.presses.push(0);
+  await game.openMenu(player);
+  assert.equal(game.isRoundRunning(), true);
+
+  for (const answers of [[0], [undefined], [1, 1], [1, undefined]]) {
+    ui.presses.push(...answers);
+    await game.openMenu(player);
+    assert.equal(game.isRoundRunning(), true, `still running after ${answers}`);
+  }
+  ui.presses.push(1, 0);
+  await game.openMenu(player);
+  await settle();
+  assert.equal(game.isRoundRunning(), false);
+  assert.equal(fake.explosions.length, 0);
+});
+
+test("two events from one tap open the menu once", async () => {
+  const [player] = fake.resetFakes("A");
+  game.resetRound();
+  ui.shown.length = 0;
+  ui.presses.push(undefined);
+  await Promise.all([game.openMenu(player), game.openMenu(player)]);
+  assert.equal(ui.shown.length, 1);
+});
+
+test("an old start menu can't restart a game that is already running", async () => {
+  const { players, tnt } = await start("A", "B");
+  game.placeFlag(players[0], near(tnt, 5));
+  await game.startRound(players[1]);
+  assert.equal(game.flagsLeft(), 59);
 });

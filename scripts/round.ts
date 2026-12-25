@@ -1,9 +1,10 @@
-import { Block, Dimension, Player, TextPrimitive, Vector3, system, world } from "@minecraft/server";
-import { ARENA_SIZE, pickHidingPlace } from "./arena";
+import { Block, Dimension, MolangVariableMap, Player, TextPrimitive, Vector3, system, world } from "@minecraft/server";
+import { pickHidingPlace } from "./arena";
+import { ARENA_SIZE, Corner, cornerAround, edgePointsNear, isInArena } from "./arena-edge";
 import { isCover } from "./blocks";
 import { Clue, clueFor, distanceBetween, flagText } from "./clues";
 import { explodeTnt, repairCrater } from "./craters";
-import { ensureFlag } from "./flag-item";
+import { ensureGameItems } from "./game-items";
 import { setUpWorld } from "./world-setup";
 
 /** Flags shared by the whole team in one round. */
@@ -18,6 +19,7 @@ interface Flag {
 
 interface Round {
   dimension: Dimension;
+  arena: Corner;
   tnt: Vector3;
   /** Flags by block position, so each block can only be flagged once. */
   flags: Map<string, Flag>;
@@ -28,6 +30,8 @@ interface Round {
 
 const LABEL_SCALE = 0.8;
 const LOW_FLAGS = 10;
+const EDGE_PARTICLE = "minecraft:colored_flame_particle";
+const EDGE_COLOUR = { red: 1, green: 0.2, blue: 1 };
 /** How long a warning stays before the flag count replaces it. */
 const WARNING_TICKS = 40;
 
@@ -69,9 +73,10 @@ export function resetRound(): void {
 }
 
 export const isRoundRunning = (): boolean => round !== undefined;
+export const flagsLeft = (): number => (round ? FLAG_LIMIT - round.flags.size : 0);
 
 export async function startRound(player: Player): Promise<void> {
-  if (isStarting) return;
+  if (isStarting || round) return;
   const { dimension } = player;
   if (dimension.id !== "minecraft:overworld") {
     refuse(player, "Start the game in the Overworld");
@@ -89,19 +94,20 @@ export async function startRound(player: Player): Promise<void> {
       return;
     }
     const { location } = player;
-    const tnt = await pickHidingPlace(dimension, location);
+    const arena = cornerAround(location);
+    const tnt = await pickHidingPlace(dimension, arena);
     if (world.getAllPlayers().length === 0) return;
     if (!tnt) {
       world.sendMessage("§cThere isn't enough land here. Try starting somewhere else.");
       return;
     }
-    round = { dimension, tnt, flags: new Map(), helpers: new Set() };
+    round = { dimension, arena, tnt, flags: new Map(), helpers: new Set() };
     respawnPlace = { dimension, location };
     world.sendMessage(
       `§aThe TNT is hidden! It's within ${ARENA_SIZE / 2} blocks north, south, east or west of here.\n` +
         `§eYour team has ${FLAG_LIMIT} flags to share. Don't dig up the TNT!`
     );
-    world.getAllPlayers().forEach(ensureFlag);
+    world.getAllPlayers().forEach(ensureGameItems);
     announce("§eFind the TNT!", "random.fuse");
     showFlagCount();
   } catch (error) {
@@ -127,6 +133,16 @@ function loseRound({ dimension, tnt }: Round, reason: string): void {
   explodeTnt(dimension, tnt);
 }
 
+/** Ends the round early, without an explosion. */
+export function stopRound(player: Player): void {
+  if (!round) return;
+  const { dimension, tnt } = round;
+  round = undefined;
+  addLabel(dimension, tnt, "§l§eTHE TNT WAS HERE!");
+  world.sendMessage(`§e${player.name} stopped the game. The TNT was at ${tnt.x}, ${tnt.y}, ${tnt.z}.`);
+  announce("§eGame stopped", "random.click");
+}
+
 /** Flagging a plant or thin snow counts as flagging the ground underneath it. */
 function groundUnderCover(block: Block): Block {
   let ground = block;
@@ -140,7 +156,7 @@ function groundUnderCover(block: Block): Block {
 
 export function placeFlag(player: Player, clicked: Block): void {
   if (!round) {
-    refuse(player, isStarting ? "Still hiding the TNT..." : "Sneak and use the flag to start a round");
+    refuse(player, isStarting ? "Still hiding the TNT..." : "Use the wand to start a game");
     return;
   }
   if (round.helpers.has(player.id)) {
@@ -149,6 +165,11 @@ export function placeFlag(player: Player, clicked: Block): void {
   }
   if (clicked.dimension.id !== round.dimension.id) {
     refuse(player, "The TNT isn't in this dimension");
+    return;
+  }
+
+  if (!isInArena(round.arena, clicked.location)) {
+    refuse(player, "That's outside the arena! The TNT isn't here");
     return;
   }
 
@@ -177,7 +198,8 @@ export function placeFlag(player: Player, clicked: Block): void {
   const flag: Flag = { number, clue, distance, label };
   round.flags.set(key, flag);
   if (isClosest) round.closest = flag;
-  player.playSound("random.orb");
+  // Played in the world, so teammates nearby hear it too.
+  round.dimension.playSound(clue.sound, block.location, { pitch: clue.pitch });
 
   if (round.flags.size >= FLAG_LIMIT) loseRound(round, "You ran out of flags!");
   else showFlagCount();
@@ -225,7 +247,7 @@ export function returnToArena(player: Player): void {
 
 function showFlagCount(): void {
   if (!round) return;
-  const left = FLAG_LIMIT - round.flags.size;
+  const left = flagsLeft();
   const count = `${left <= LOW_FLAGS ? "§c" : "§a"}Flags left: ${left}`;
   for (const player of world.getAllPlayers()) {
     if ((warningEnds.get(player.id) ?? 0) > system.currentTick) continue;
@@ -245,6 +267,23 @@ function followFallenTnt(): void {
 export function updateRound(): void {
   followFallenTnt();
   showFlagCount();
+}
+
+/** Shows the arena's edge to players who are close to it. */
+export function showArenaEdge(): void {
+  if (!round) return;
+  const colour = new MolangVariableMap();
+  colour.setColorRGB("variable.color", EDGE_COLOUR);
+  for (const player of world.getAllPlayers()) {
+    if (player.dimension.id !== round.dimension.id) continue;
+    for (const point of edgePointsNear(round.arena, player.location)) {
+      try {
+        player.spawnParticle(EDGE_PARTICLE, point, colour);
+      } catch {
+        // That part of the world isn't loaded, so nobody can see it anyway.
+      }
+    }
+  }
 }
 
 /** For testing only: shows where the TNT is. */

@@ -27,6 +27,11 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
   number of blocks.
 - 60 shared flags to start with, because the kids use about 50. Lower it as they improve.
 - Flagging the TNT wins.
+- Everyone has a game wand that can't be lost. It opens a Start/Stop menu, and Stop asks
+  "Are you sure?". No typed commands.
+- Hot flags sizzle, warm flags ring and cold flags crack like ice.
+- Purple particles show the arena edge to players near it. Flags outside are refused
+  without using one up.
 - Each block can only be flagged once. Trying again plays an error sound and places nothing.
 - When the last player leaves the world, the game resets: flags, TNT and helpers.
   Nothing is saved between visits.
@@ -63,7 +68,6 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
 - If the TNT's block falls (sand or gravel), the TNT moves down with it.
 - The TNT replaces a natural ground block, never water, leaves or tree trunks.
 - Keep the "(CLOSEST)" label.
-- One "game wand" item opens a menu (Start, Stop, settings). No typed commands.
 - Don't switch players to spectator at game over, as the original does.
 
 ## Later
@@ -94,15 +98,15 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
   rounds on their own.
 - Crater repair: tested in the game. Clearing dropped items from the crater is built but
   not yet tested in the game.
-- Step 5, wand menu, sounds, arena edge.
+- Step 5, wand menu, sounds, arena edge: built and passing simulated rounds, not yet
+  tested in the game.
 - Step 6, full play test, then the Realm.
 
 ## Working on it
 - `npm run local-deploy` builds and copies the pack into Minecraft on the laptop.
 - `npm test` checks the rules and plays simulated rounds. `npm run lint` checks the code style.
 - `npm run mcaddon` makes `dist/packages/tnt_hunt.mcaddon`.
-- Temporary: sneak and use the flag to start a round.
-  `/scriptevent tnthunt:reveal` shows where the TNT is and `/scriptevent tnthunt:stop`
+- For testing: `/scriptevent tnthunt:reveal` shows where the TNT is and `/scriptevent tnthunt:stop`
   ends the round (both need cheats on).
 ## Install and test notes (verify before relying on them)
 - Import the pack on the iPad (Switch can't import files); Switch gets it on joining.

@@ -1,37 +1,47 @@
 import { system, world } from "@minecraft/server";
-import { FLAG_ID, ensureFlag } from "./flag-item";
+import { FLAG_ID, WAND_ID, ensureGameItems } from "./game-items";
+import { openMenu } from "./menu";
 import {
   checkForFlaggers,
   digUpTnt,
-  isRoundRunning,
   isTnt,
   placeFlag,
   resetRound,
   returnToArena,
   revealTnt,
-  startRound,
+  showArenaEdge,
   updateRound,
 } from "./round";
 import { setUpWorld } from "./world-setup";
 
 const TICKS_PER_SECOND = 20;
+const EDGE_TICKS = 10;
 
 world.afterEvents.worldLoad.subscribe(setUpWorld);
 system.runInterval(updateRound, TICKS_PER_SECOND);
+system.runInterval(showArenaEdge, EDGE_TICKS);
 
 // The world can't be changed inside a "before" event, so these wait until it ends.
 world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
-  if (event.itemStack?.typeId !== FLAG_ID) return;
+  const itemId = event.itemStack?.typeId;
+  if (itemId !== FLAG_ID && itemId !== WAND_ID) return;
   event.cancel = true;
   // Holding the button repeats this event; only the first press counts.
   if (!event.isFirstEvent) return;
 
   const { block, player } = event;
   system.run(() => {
-    // Sneaking to start is temporary, until the game has a menu.
-    if (player.isSneaking && !isRoundRunning()) void startRound(player);
+    if (itemId === WAND_ID) void openMenu(player);
     else placeFlag(player, block);
   });
+});
+
+// The wand also works when it isn't pointed at a block.
+world.beforeEvents.itemUse.subscribe((event) => {
+  if (event.itemStack.typeId !== WAND_ID) return;
+  event.cancel = true;
+  const { source } = event;
+  system.run(() => void openMenu(source));
 });
 
 world.beforeEvents.playerBreakBlock.subscribe((event) => {
@@ -43,11 +53,9 @@ world.beforeEvents.playerBreakBlock.subscribe((event) => {
 
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   // This runs on joining and after every death.
-  ensureFlag(player);
+  ensureGameItems(player);
   if (initialSpawn) {
-    player.sendMessage(
-      "§eTNT Hunt: sneak and use the flag on a block to start a round. Then flag blocks to get clues!"
-    );
+    player.sendMessage("§eTNT Hunt: use the wand to start a game. Then flag blocks to get clues!");
   } else {
     returnToArena(player);
   }

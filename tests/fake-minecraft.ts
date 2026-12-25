@@ -57,6 +57,10 @@ export class Block {
 
 /** Every block within this distance of an explosion is destroyed. */
 export const BLAST_RADIUS = 5;
+export const worldSounds: string[] = [];
+export class MolangVariableMap {
+  setColorRGB() {}
+}
 export const explosions: Position[] = [];
 /** Items lying on the ground. */
 export let droppedItems: { typeId: string; location: Position }[] = [];
@@ -85,6 +89,7 @@ export const overworld = {
           setBlock({ x: centre.x + x, y: centre.y + y, z: centre.z + z }, "air");
   },
   spawnParticle: () => {},
+  playSound: (id: string) => worldSounds.push(id),
   spawnItem: () => {},
 };
 
@@ -124,6 +129,10 @@ export class Player {
     this.sounds.push(id);
   }
   sendMessage() {}
+  particles = 0;
+  spawnParticle() {
+    this.particles++;
+  }
   kill() {
     this.deaths++;
     return true;
@@ -176,6 +185,7 @@ export function resetFakes(...names: string[]): Player[] {
   world.players = names.map((name) => new Player(name));
   changedBlocks.clear();
   explosions.length = 0;
+  worldSounds.length = 0;
   droppedItems = [];
   structures.clear();
   properties.clear();

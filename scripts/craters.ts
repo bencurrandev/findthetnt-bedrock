@@ -1,7 +1,7 @@
 import { Dimension, Player, StructureSaveMode, Vector3, system, world } from "@minecraft/server";
 import { withLoadedArea } from "./arena";
 import { isCover } from "./blocks";
-import { FLAG_ID } from "./flag-item";
+import { FLAG_ID } from "./game-items";
 
 const BLAST_POWER = 10;
 /** How long to keep the blast area loaded, so the explosion can finish. */

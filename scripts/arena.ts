@@ -1,7 +1,6 @@
 import { Block, Dimension, Vector3, system, world } from "@minecraft/server";
+import { ARENA_SIZE, Corner } from "./arena-edge";
 import { canHideTnt, isAboveGround } from "./blocks";
-
-export const ARENA_SIZE = 128;
 
 const MAX_TRIES = 1000;
 
@@ -40,8 +39,7 @@ function findGround(dimension: Dimension, x: number, z: number): Block | undefin
 }
 
 /** Picks a random surface block in the arena. Returns undefined if there is no suitable ground. */
-export function pickHidingPlace(dimension: Dimension, centre: Vector3): Promise<Vector3 | undefined> {
-  const min = { x: Math.floor(centre.x) - ARENA_SIZE / 2, z: Math.floor(centre.z) - ARENA_SIZE / 2 };
+export function pickHidingPlace(dimension: Dimension, min: Corner): Promise<Vector3 | undefined> {
   return withLoadedArea("tnthunt_arena", dimension, min, ARENA_SIZE, () => {
     for (let i = 0; i < MAX_TRIES; i++) {
       const x = min.x + Math.floor(Math.random() * ARENA_SIZE);
