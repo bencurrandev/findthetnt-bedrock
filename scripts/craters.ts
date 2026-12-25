@@ -1,6 +1,7 @@
 import { Dimension, Player, StructureSaveMode, Vector3, system, world } from "@minecraft/server";
 import { withLoadedArea } from "./arena";
 import { isCover } from "./blocks";
+import { FLAG_ID } from "./flag-item";
 
 const BLAST_POWER = 10;
 /** How long to keep the blast area loaded, so the explosion can finish. */
@@ -44,6 +45,20 @@ export function explodeTnt(dimension: Dimension, tnt: Vector3): void {
   }).catch((error) => console.error(`Could not explode the TNT: ${error}`));
 }
 
+/** Removes blocks and other items dropped in the crater, so the repair doesn't push them to the surface. */
+function clearDroppedItems(dimension: Dimension, corner: Vector3): void {
+  const size = SAVE_RADIUS * 2;
+  const items = dimension.getEntities({
+    type: "minecraft:item",
+    location: corner,
+    volume: { x: size, y: size, z: size },
+  });
+  for (const item of items) {
+    // Keep flags, because they only land on the ground when a player's inventory is full.
+    if (item.getComponent("minecraft:item")?.itemStack.typeId !== FLAG_ID) item.remove();
+  }
+}
+
 /** Lifts a player to the surface if the repair buried them. */
 function freeFromGround(player: Player, dimension: Dimension): void {
   if (player.dimension.id !== dimension.id) return;
@@ -64,6 +79,7 @@ export async function repairCrater(dimension: Dimension): Promise<void> {
   const loadCorner = { x: corner.x - margin, z: corner.z - margin };
   try {
     await withLoadedArea("tnthunt_repair", dimension, loadCorner, LOAD_RADIUS * 2, () => {
+      clearDroppedItems(dimension, corner);
       world.structureManager.place(SAVED_GROUND_ID, dimension, corner);
       const size = SAVE_RADIUS * 2 + 1;
       for (const player of world.getAllPlayers()) {

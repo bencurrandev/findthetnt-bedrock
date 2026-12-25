@@ -198,3 +198,19 @@ test("winning leaves nothing to repair", async () => {
   await settle();
   assert.equal(fake.hasSavedGround(), false);
 });
+
+test("the repair clears items dropped in the crater, but not flags or items elsewhere", async () => {
+  const { players, tnt } = await start("A");
+  game.digUpTnt(players[0]);
+  await settle();
+  fake.droppedItems.push(
+    { typeId: "minecraft:dirt", location: { ...tnt, y: tnt.y - 2 } },
+    { typeId: "tnthunt:flag", location: tnt },
+    { typeId: "minecraft:diamond", location: { ...tnt, x: tnt.x + 100 } }
+  );
+  await game.startRound(players[0]);
+  assert.deepEqual(
+    fake.droppedItems.map(({ typeId }: { typeId: string }) => typeId),
+    ["tnthunt:flag", "minecraft:diamond"]
+  );
+});

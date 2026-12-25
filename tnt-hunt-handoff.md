@@ -92,7 +92,8 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
 - Step 4, game rules (shared flags, running out, helpers, explosion):
   tested in the game. The blast size and 60 flags are both right, and the kids have won
   rounds on their own.
-- Crater repair: built and passing simulated rounds, not yet tested in the game.
+- Crater repair: tested in the game. Clearing dropped items from the crater is built but
+  not yet tested in the game.
 - Step 5, wand menu, sounds, arena edge.
 - Step 6, full play test, then the Realm.
 

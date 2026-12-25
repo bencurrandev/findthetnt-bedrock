@@ -58,7 +58,20 @@ export class Block {
 /** Every block within this distance of an explosion is destroyed. */
 export const BLAST_RADIUS = 5;
 export const explosions: Position[] = [];
+/** Items lying on the ground. */
+export let droppedItems: { typeId: string; location: Position }[] = [];
 export const overworld = {
+  getEntities: ({ location: from, volume }: { location: Position; volume: Position }) =>
+    droppedItems
+      .filter(({ location }) =>
+        (["x", "y", "z"] as const).every(
+          (axis) => location[axis] >= from[axis] && location[axis] <= from[axis] + volume[axis]
+        )
+      )
+      .map((item) => ({
+        getComponent: () => ({ itemStack: { typeId: item.typeId } }),
+        remove: () => (droppedItems = droppedItems.filter((other) => other !== item)),
+      })),
   id: "minecraft:overworld",
   getBlock: (location: Position): Block => new Block(overworld, location),
   getTopmostBlock: ({ x, z }: { x: number; z: number }): Block => new Block(overworld, { x, y: GROUND_Y, z }),
@@ -163,6 +176,7 @@ export function resetFakes(...names: string[]): Player[] {
   world.players = names.map((name) => new Player(name));
   changedBlocks.clear();
   explosions.length = 0;
+  droppedItems = [];
   structures.clear();
   properties.clear();
   system.currentTick = 0;
