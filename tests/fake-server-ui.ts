@@ -1,9 +1,12 @@
 /** Stand-in menus that press the buttons a test has lined up. */
 export const presses: (number | undefined)[] = [];
 export const shown: string[] = [];
+/** The buttons on the newest menu. */
+export let buttons: string[] = [];
 
 class FakeForm {
   private name = "";
+  private labels: string[] = [];
   title(text: string) {
     this.name = text;
     return this;
@@ -11,7 +14,8 @@ class FakeForm {
   body() {
     return this;
   }
-  button() {
+  button(label: string) {
+    this.labels.push(label);
     return this;
   }
   button1() {
@@ -22,6 +26,7 @@ class FakeForm {
   }
   async show() {
     shown.push(this.name);
+    buttons = this.labels;
     return { selection: presses.shift() };
   }
 }

@@ -4,6 +4,7 @@ import { openMenu } from "./menu";
 import {
   checkForFlaggers,
   digUpTnt,
+  isRoundRunning,
   isTnt,
   placeFlag,
   resetRound,
@@ -55,7 +56,11 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   // This runs on joining and after every death.
   ensureGameItems(player);
   if (initialSpawn) {
-    player.sendMessage("§eTNT Hunt: use the wand to start a game. Then flag blocks to get clues!");
+    player.sendMessage(
+      isRoundRunning()
+        ? "§eTNT Hunt: a game is running! Use the wand to teleport to it."
+        : "§eTNT Hunt: use the wand to start a game. Then flag blocks to get clues!"
+    );
   } else {
     returnToArena(player);
   }

@@ -35,7 +35,10 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
   without using one up.
 - Each block can only be flagged once. Trying again plays an error sound and places nothing.
 - When the last player leaves the world, the game resets: flags, TNT and helpers.
-  Nothing is saved between visits.
+  Only the last start and TNT positions are kept, for the wand's teleport.
+- The wand menu can teleport. During a game it goes to that game's start, never the TNT.
+  With no game running it goes to the last start, or to the last TNT if the player is
+  already within 16 blocks of the start.
 - Keep the default dark label background.
 - Always daytime, and no hostile mobs (Peaceful difficulty). Nothing is lost on death.
 - Players must always have the flag item, including after respawning.
@@ -101,7 +104,10 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
   not yet confirmed in the game.
 - Step 5, wand menu, sounds, arena edge: tested in the game, with no slowdown.
 - Random start position in the arena: tested in the game. Difficulty feels right.
-- Step 6, full play test, then the Realm.
+- Step 6, full play test and the Realm: done. The kids have played it on the Realm.
+- Works alongside the Villager News add-on, including in a village. Starting a game in its
+  Santa dimension was refused with the Overworld message, as intended.
+- Wand teleport (version 0.2.0): built and passes simulated tests, not yet tried in the game.
 
 ## Working on it
 - `npm run local-deploy` builds and copies the pack into Minecraft on the laptop.

@@ -288,3 +288,64 @@ test("an old start menu can't restart a game that is already running", async () 
   await game.startRound(players[1]);
   assert.equal(game.flagsLeft(), 59);
 });
+
+/** Opens the wand menu, presses one button and returns the labels that were shown. */
+async function press(player: unknown, button?: number): Promise<string[]> {
+  ui.presses.push(button);
+  await game.openMenu(player);
+  return ui.buttons;
+}
+const FAR = { x: 900.5, y: 70, z: 900.5 };
+
+test("the wand has no teleport before the first game", async () => {
+  const [player] = fake.resetFakes("A");
+  game.resetRound();
+  assert.deepEqual(await press(player), ["Start game"]);
+});
+
+test("during a game the wand only teleports to the start, even for players already there", async () => {
+  const { players } = await start("A", "B");
+  const home = { ...players[0].location };
+  assert.equal((await press(players[0]))[2], "Teleport to the game");
+  players[1].location = FAR;
+  players[1].dimension = { ...fake.overworld, id: "minecraft:nether" };
+  await press(players[1], 2);
+  assert.deepEqual(players[1].location, home);
+  assert.equal(players[1].dimension.id, "minecraft:overworld");
+  assert.equal(game.isRoundRunning(), true);
+  assert.equal(fake.loadedAreas.size, 0);
+});
+
+test("after everyone leaves, the wand goes to the last start, then the last TNT", async () => {
+  const { players, tnt } = await start("A");
+  const home = { ...players[0].location };
+  game.resetRound();
+  players[0].location = FAR;
+  assert.equal((await press(players[0], 1))[1], "Teleport to the last game");
+  assert.deepEqual(players[0].location, home);
+  assert.equal((await press(players[0], 1))[1], "Teleport to the last TNT");
+  assert.deepEqual(players[0].location, { x: tnt.x + 0.5, y: tnt.y + 1, z: tnt.z + 0.5 });
+  assert.equal(game.isRoundRunning(), false);
+});
+
+test("teleporting lands on the ground if the place was dug up or built on", async () => {
+  const { players } = await start("A");
+  game.resetRound();
+  for (const [from, to, typeId, expected] of [
+    [60, 64, "air", 60],
+    [60, 67, "stone", 68],
+  ] as const) {
+    for (let y = from; y <= to; y++) fake.setBlock({ x: 0, y, z: 0 }, typeId);
+    players[0].location = FAR;
+    await press(players[0], 1);
+    assert.equal(players[0].location.y, expected);
+  }
+});
+
+test("two players can teleport at the same time", async () => {
+  const { players } = await start("A", "B");
+  const home = { ...players[0].location };
+  players[0].location = players[1].location = FAR;
+  await Promise.all([press(players[0], 2), press(players[1], 2)]);
+  assert.deepEqual([players[0].location, players[1].location], [home, home]);
+});

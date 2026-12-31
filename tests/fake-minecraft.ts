@@ -94,7 +94,7 @@ export const overworld = {
 };
 
 export class Player {
-  readonly dimension = overworld;
+  dimension = overworld;
   isValid = true;
   location = { x: 0.5, y: GROUND_Y + 1, z: 0.5 };
   sounds: string[] = [];
@@ -137,8 +137,9 @@ export class Player {
     this.deaths++;
     return true;
   }
-  teleport(location: Position) {
+  teleport(location: Position, options?: { dimension: typeof overworld }) {
     this.location = location;
+    if (options) this.dimension = options.dimension;
   }
 }
 
@@ -151,6 +152,7 @@ const structures = new Map<string, { corner: Position; blocks: Map<string, strin
 const properties = new Map<string, unknown>();
 export const hasSavedGround = () => structures.size > 0;
 export const world = {
+  getDimension: () => overworld,
   getDynamicProperty: (name: string) => properties.get(name),
   setDynamicProperty: (name: string, value: unknown) => properties.set(name, value),
   structureManager: {

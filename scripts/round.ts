@@ -5,6 +5,7 @@ import { isCover } from "./blocks";
 import { Clue, clueFor, distanceBetween, flagText } from "./clues";
 import { explodeTnt, repairCrater } from "./craters";
 import { ensureGameItems } from "./game-items";
+import { rememberPlaces } from "./teleport";
 import { setUpWorld } from "./world-setup";
 
 /** Flags shared by the whole team in one round. */
@@ -103,6 +104,7 @@ export async function startRound(player: Player): Promise<void> {
     }
     round = { dimension, arena, tnt, flags: new Map(), helpers: new Set() };
     respawnPlace = { dimension, location };
+    rememberPlaces(location, tnt);
     world.sendMessage(
       `§aThe TNT is hidden! Explore to find the purple edge of the arena.\n` +
         `§eYour team has ${FLAG_LIMIT} flags to share. Don't dig up the TNT!`
