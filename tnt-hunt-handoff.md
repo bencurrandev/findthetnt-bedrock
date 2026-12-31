@@ -73,13 +73,29 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
 - Keep the "(CLOSEST)" label.
 - Don't switch players to spectator at game over, as the original does.
 
+## Next: underground mode (design, not built yet)
+Agreed:
+- Surface or underground is chosen when starting a game. Surface stays as it is.
+- The TNT can be up to 32 blocks below the ground, in solid ground or in cave walls and floors.
+- Players start with no tools, and there is no time limit. Smelting iron or raiding a nearby
+  village for ingots is part of the game.
+- What happens when someone digs up the TNT is also chosen when starting, for either mode:
+  become a helper (as now), or the team loses 10% of its flag total (a first value to tune).
+
+Suggested, waiting for an answer:
+- With the flag penalty, the digger is still knocked out and respawns at the start, but can
+  keep flagging. The TNT stays where it is. If the penalty uses the last flags, it explodes.
+- 80 flags underground, so the penalty is 8. Surface stays at 60, so the penalty is 6.
+- The start screen remembers the last choices. The first time, it is surface and helper.
+- Clues stay as they are. Distance already includes depth, so TNT 30 blocks down can't show
+  better than yellow WARM from the surface. No "up" or "down" hint at first.
+- The TNT is never bedrock, water, lava or a built block.
+
 ## Later
-- Hide the TNT underground, up to 32 blocks down, then try 64. Any natural block can
-  be the TNT. Players craft their own digging tools. Probably needs more flags.
+- Underground mode at 64 blocks down, once 32 has been played.
 - Hostile mobs as a difficulty setting.
 - A "Large" 256x256 arena in the wand menu, with more flags.
 - Timed mode, competition mode, difficulty levels, other arena sizes.
-- If the kids dig everywhere on purpose, make digging up the TNT cost some flags.
 
 ## Bedrock differences that matter
 - No Java command storage, macros, dialogs or text display entities.
@@ -100,8 +116,8 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
 - Step 4, game rules (shared flags, running out, helpers, explosion):
   tested in the game. The blast size and 60 flags are both right, and the kids have won
   rounds on their own.
-- Crater repair: tested in the game. Clearing dropped items from the crater is built but
-  not yet confirmed in the game.
+- Crater repair: tested in the game. Clearing dropped items from the crater
+  is also confirmed.
 - Step 5, wand menu, sounds, arena edge: tested in the game, with no slowdown.
 - Random start position in the arena: tested in the game. Difficulty feels right.
 - Step 6, full play test and the Realm: done. The kids have played it on the Realm.
