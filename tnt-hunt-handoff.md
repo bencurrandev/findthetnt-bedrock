@@ -107,7 +107,7 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
 - Step 6, full play test and the Realm: done. The kids have played it on the Realm.
 - Works alongside the Villager News add-on, including in a village. Starting a game in its
   Santa dimension was refused with the Overworld message, as intended.
-- Wand teleport (version 0.2.0): built and passes simulated tests, not yet tried in the game.
+- Wand teleport (version 0.2.0): tested in the game, works great.
 
 ## Working on it
 - `npm run local-deploy` builds and copies the pack into Minecraft on the laptop.
