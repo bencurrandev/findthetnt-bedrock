@@ -5,11 +5,17 @@ import { isCover } from "./blocks";
 import { Clue, clueFor, distanceBetween, flagText } from "./clues";
 import { explodeTnt, repairCrater } from "./craters";
 import { ensureGameItems } from "./game-items";
+import { DEFAULT_SETTINGS, GameSettings, rememberSettings } from "./settings";
 import { rememberPlaces } from "./teleport";
 import { setUpWorld } from "./world-setup";
 
-/** Flags shared by the whole team in one round. */
-export const FLAG_LIMIT = 60;
+/** Flags shared by the whole team in one round. There is more to search underground. */
+const SURFACE_FLAGS = 60;
+const UNDERGROUND_FLAGS = 80;
+/** How far below the surface the TNT can be in an underground game. */
+export const MAX_DEPTH = 8;
+/** The share of the team's flags lost by digging up the TNT, if that was chosen. */
+const DIG_PENALTY = 0.1;
 
 interface Flag {
   number: number;
@@ -22,6 +28,10 @@ interface Round {
   dimension: Dimension;
   arena: Corner;
   tnt: Vector3;
+  flagLimit: number;
+  digCostsFlags: boolean;
+  /** Flags lost by digging up the TNT. */
+  lostFlags: number;
   /** Flags by block position, so each block can only be flagged once. */
   flags: Map<string, Flag>;
   closest?: Flag;
@@ -74,9 +84,9 @@ export function resetRound(): void {
 }
 
 export const isRoundRunning = (): boolean => round !== undefined;
-export const flagsLeft = (): number => (round ? FLAG_LIMIT - round.flags.size : 0);
+export const flagsLeft = (): number => (round ? round.flagLimit - round.flags.size - round.lostFlags : 0);
 
-export async function startRound(player: Player): Promise<void> {
+export async function startRound(player: Player, settings: GameSettings = DEFAULT_SETTINGS): Promise<void> {
   if (isStarting || round) return;
   const { dimension } = player;
   if (dimension.id !== "minecraft:overworld") {
@@ -96,18 +106,22 @@ export async function startRound(player: Player): Promise<void> {
     }
     const { location } = player;
     const arena = randomCornerAround(location);
-    const tnt = await pickHidingPlace(dimension, arena);
+    const tnt = await pickHidingPlace(dimension, arena, settings.underground ? MAX_DEPTH : 0);
     if (world.getAllPlayers().length === 0) return;
     if (!tnt) {
       world.sendMessage("§cThere isn't enough land here. Try starting somewhere else.");
       return;
     }
-    round = { dimension, arena, tnt, flags: new Map(), helpers: new Set() };
+    const { underground, digCostsFlags } = settings;
+    const flagLimit = underground ? UNDERGROUND_FLAGS : SURFACE_FLAGS;
+    round = { dimension, arena, tnt, flagLimit, digCostsFlags, lostFlags: 0, flags: new Map(), helpers: new Set() };
     respawnPlace = { dimension, location };
     rememberPlaces(location, tnt);
+    rememberSettings(settings);
     world.sendMessage(
-      `§aThe TNT is hidden! Explore to find the purple edge of the arena.\n` +
-        `§eYour team has ${FLAG_LIMIT} flags to share. Don't dig up the TNT!`
+      `§aThe TNT is hidden${underground ? ` up to ${MAX_DEPTH} blocks underground` : ""}! ` +
+        `Explore to find the purple edge of the arena.\n` +
+        `§eYour team has ${flagLimit} flags to share. Don't dig up the TNT!`
     );
     world.getAllPlayers().forEach(ensureGameItems);
     announce("§eFind the TNT!", "random.fuse");
@@ -203,7 +217,7 @@ export function placeFlag(player: Player, clicked: Block): void {
   // Played in the world, so teammates nearby hear it too.
   round.dimension.playSound(clue.sound, block.location, { pitch: clue.pitch });
 
-  if (round.flags.size >= FLAG_LIMIT) loseRound(round, "You ran out of flags!");
+  if (flagsLeft() <= 0) loseRound(round, "You ran out of flags!");
   else showFlagCount();
 }
 
@@ -215,7 +229,7 @@ export function isTnt(block: Block): boolean {
   );
 }
 
-/** Knocks out a player who dug up the TNT and makes them a helper. The TNT stays where it is. */
+/** Knocks out a player who dug up the TNT. They become a helper or cost the team flags. The TNT stays where it is. */
 export function digUpTnt(player: Player): void {
   if (!round) return;
   if (round.helpers.has(player.id)) {
@@ -223,12 +237,25 @@ export function digUpTnt(player: Player): void {
     return;
   }
 
-  round.helpers.add(player.id);
+  if (!round.digCostsFlags) round.helpers.add(player.id);
   const { x, y, z } = round.tnt;
   round.dimension.spawnParticle("minecraft:huge_explosion_emitter", { x: x + 0.5, y: y + 1, z: z + 0.5 });
   for (const each of world.getAllPlayers()) each.playSound("random.explode");
   world.sendMessage(`§6${player.name} dug up the TNT!`);
   player.kill();
+
+  if (round.digCostsFlags) {
+    const penalty = Math.min(Math.round(round.flagLimit * DIG_PENALTY), flagsLeft());
+    round.lostFlags += penalty;
+    world.sendMessage(`§eYour team lost ${penalty} flags.`);
+    if (flagsLeft() <= 0) {
+      loseRound(round, "You ran out of flags!");
+      return;
+    }
+    world.sendMessage("§eThe TNT is still there, so flag it to win!");
+    showFlagCount();
+    return;
+  }
 
   checkForFlaggers();
   if (round) world.sendMessage(`§e${player.name} is now a helper. The TNT is still there, so flag it to win!`);

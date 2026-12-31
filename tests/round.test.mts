@@ -21,7 +21,8 @@ const { fake, ui } = game;
 
 type Position = { x: number; y: number; z: number };
 
-async function start(...names: string[]) {
+const start = (...names: string[]) => startWith(undefined, ...names);
+async function startWith(settings: object | undefined, ...names: string[]) {
   const players = fake.resetFakes(...names);
   game.resetRound();
   // Put the start in the middle of the arena, so tests know where the edges are. The TNT is still random.
@@ -29,7 +30,7 @@ async function start(...names: string[]) {
   let calls = 0;
   Math.random = () => (++calls <= 2 ? 0.5 : random());
   try {
-    await game.startRound(players[0]);
+    await game.startRound(players[0], settings);
   } finally {
     Math.random = random;
   }
@@ -98,10 +99,10 @@ test("flagging a plant counts as the ground below it", async () => {
 test("the last flag can still win, but missing with it explodes the TNT once", async () => {
   for (const wins of [true, false]) {
     const { players, tnt } = await start("A", "B");
-    for (let i = 1; i < game.FLAG_LIMIT; i++) game.placeFlag(players[i % 2], near(tnt, i));
+    for (let i = 1; i < 60; i++) game.placeFlag(players[i % 2], near(tnt, i));
     assert.equal(game.isRoundRunning(), true);
     assert.match(players[0].actionBar, /§cFlags left: 1$/);
-    game.placeFlag(players[0], near(tnt, wins ? 0 : game.FLAG_LIMIT));
+    game.placeFlag(players[0], near(tnt, wins ? 0 : 60));
     await settle();
     assert.equal(game.isRoundRunning(), false);
     assert.equal(fake.explosions.length, wins ? 0 : 1);
@@ -257,7 +258,11 @@ test("the wand starts a game, and stopping needs a second yes", async () => {
   await game.openMenu(player);
   assert.equal(game.isRoundRunning(), false, "closing the menu does nothing");
 
-  ui.presses.push(0);
+  ui.presses.push(0, undefined);
+  await game.openMenu(player);
+  assert.equal(game.isRoundRunning(), false, "closing the choices does nothing");
+
+  ui.presses.push(0, ui.SUBMIT);
   await game.openMenu(player);
   assert.equal(game.isRoundRunning(), true);
 
@@ -348,4 +353,99 @@ test("two players can teleport at the same time", async () => {
   players[0].location = players[1].location = FAR;
   await Promise.all([press(players[0], 2), press(players[1], 2)]);
   assert.deepEqual([players[0].location, players[1].location], [home, home]);
+});
+
+const UNDERGROUND = { underground: true, digCostsFlags: false };
+const FLAG_PENALTY = { underground: false, digCostsFlags: true };
+
+test("underground, the TNT is 1 to 8 blocks down in natural ground, with 80 flags", async () => {
+  const depths = new Set<number>();
+  for (let i = 0; i < 200; i++) {
+    const { players, tnt } = await startWith(UNDERGROUND, "A");
+    depths.add(fake.GROUND_Y - tnt.y);
+    assert.equal(game.flagsLeft(), 80);
+    if (i > 0) continue;
+    game.placeFlag(players[0], blockAt({ ...tnt, y: fake.GROUND_Y }));
+    assert.equal(game.isRoundRunning(), true, "flagging the ground above isn't enough");
+    game.placeFlag(players[0], blockAt(tnt));
+    assert.match(players[0].title, /found it/);
+  }
+  assert.deepEqual(
+    [...depths].sort((a, b) => a - b),
+    [1, 2, 3, 4, 5, 6, 7, 8]
+  );
+});
+
+test("underground, the TNT is never in a cave's air or a built block", async () => {
+  const [player] = fake.resetFakes("A");
+  game.resetRound();
+  // Only the block 5 down is natural.
+  const { getBlock } = fake.overworld;
+  fake.overworld.getBlock = (location: Position) => {
+    const block = getBlock(location);
+    const typeId = location.y % 2 ? "minecraft:air" : "minecraft:oak_planks";
+    if (location.y < fake.GROUND_Y && location.y !== fake.GROUND_Y - 5)
+      Object.defineProperty(block, "typeId", { value: typeId });
+    return block;
+  };
+  try {
+    await game.startRound(player, UNDERGROUND);
+    game.revealTnt();
+    assert.equal(fake.labels.pop().location.y - 1.75, fake.GROUND_Y - 5);
+  } finally {
+    fake.overworld.getBlock = getBlock;
+  }
+});
+
+test("with the flag penalty, a digger costs 10% of the flags but can still win", async () => {
+  for (const [underground, left] of [
+    [false, 54],
+    [true, 72],
+  ] as const) {
+    const { players, tnt } = await startWith({ underground, digCostsFlags: true }, "A");
+    game.digUpTnt(players[0]);
+    assert.equal(players[0].deaths, 1);
+    assert.equal(game.flagsLeft(), left);
+    assert.equal(fake.explosions.length, 0);
+    game.placeFlag(players[0], blockAt(tnt));
+    assert.match(players[0].title, /found it/);
+  }
+});
+
+test("a penalty that takes the last flags explodes the TNT once", async () => {
+  const { players } = await startWith(FLAG_PENALTY, "A");
+  for (let i = 0; i < 9; i++) game.digUpTnt(players[0]);
+  assert.equal(game.flagsLeft(), 6);
+  assert.equal(game.isRoundRunning(), true);
+  game.digUpTnt(players[0]);
+  await settle();
+  assert.equal(game.isRoundRunning(), false);
+  assert.equal(fake.explosions.length, 1);
+});
+
+test("flags run out sooner after a penalty", async () => {
+  const { players, tnt } = await startWith(FLAG_PENALTY, "A");
+  game.digUpTnt(players[0]);
+  for (let i = 1; i <= 53; i++) game.placeFlag(players[0], near(tnt, i));
+  assert.equal(game.flagsLeft(), 1);
+  game.placeFlag(players[0], near(tnt, 54));
+  await settle();
+  assert.equal(fake.explosions.length, 1);
+});
+
+test("the start screen uses the choices and remembers them", async () => {
+  const { players } = await start("A");
+  game.stopRound(players[0]);
+  ui.presses.push(0, [1, 1]);
+  await game.openMenu(players[0]);
+  assert.deepEqual(ui.defaults, [0, 0]);
+  assert.equal(game.flagsLeft(), 80);
+  game.digUpTnt(players[0]);
+  assert.equal(game.flagsLeft(), 72);
+
+  game.stopRound(players[0]);
+  ui.presses.push(0, ui.SUBMIT);
+  await game.openMenu(players[0]);
+  assert.deepEqual(ui.defaults, [1, 1]);
+  assert.equal(game.flagsLeft(), 80);
 });

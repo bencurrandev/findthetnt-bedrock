@@ -1,6 +1,6 @@
 import { Block, Dimension, Vector3, system, world } from "@minecraft/server";
 import { ARENA_SIZE, Corner } from "./arena-edge";
-import { canHideTnt, isAboveGround } from "./blocks";
+import { canHideTnt, isAboveGround, isGround } from "./blocks";
 
 const MAX_TRIES = 1000;
 
@@ -38,14 +38,22 @@ function findGround(dimension: Dimension, x: number, z: number): Block | undefin
   return canHideTnt(block.typeId, above.typeId) ? block : undefined;
 }
 
-/** Picks a random surface block in the arena. Returns undefined if there is no suitable ground. */
-export function pickHidingPlace(dimension: Dimension, min: Corner): Promise<Vector3 | undefined> {
+/**
+ * Picks a random block in the arena, in the surface or up to maxDepth blocks below it.
+ * Returns undefined if there is no suitable ground.
+ */
+export function pickHidingPlace(dimension: Dimension, min: Corner, maxDepth = 0): Promise<Vector3 | undefined> {
   return withLoadedArea("tnthunt_arena", dimension, min, ARENA_SIZE, () => {
     for (let i = 0; i < MAX_TRIES; i++) {
       const x = min.x + Math.floor(Math.random() * ARENA_SIZE);
       const z = min.z + Math.floor(Math.random() * ARENA_SIZE);
       const ground = findGround(dimension, x, z);
-      if (ground) return ground.location;
+      if (!ground) continue;
+      if (maxDepth === 0) return ground.location;
+      const depth = 1 + Math.floor(Math.random() * maxDepth);
+      const buried = dimension.getBlock({ x, y: ground.location.y - depth, z });
+      // Natural blocks only, so never air in a cave, water, lava or something that was built.
+      if (buried && isGround(buried.typeId)) return buried.location;
     }
     return undefined;
   });

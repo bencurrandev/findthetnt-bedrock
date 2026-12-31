@@ -73,26 +73,22 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
 - Keep the "(CLOSEST)" label.
 - Don't switch players to spectator at game over, as the original does.
 
-## Next: underground mode (design, not built yet)
-Agreed:
-- Surface or underground is chosen when starting a game. Surface stays as it is.
-- The TNT can be up to 32 blocks below the ground, in solid ground or in cave walls and floors.
+## Underground mode (first version)
+- Pressing Start game opens a "New game" screen with two choices. It remembers the last ones;
+  the first time, it is surface and helper.
+- Where: on the surface (as before, 60 flags), or underground (80 flags). For now, underground
+  is 1 to 8 blocks below the surface, to introduce digging. Change `MAX_DEPTH` in
+  `scripts/round.ts` to go deeper.
+- If someone digs up the TNT: they become a helper (as before), or the team loses 10% of its
+  flag total (6 or 8). With the penalty the digger is still knocked out and respawns at the
+  start, but can keep flagging. The TNT stays where it is. If no flags are left, it explodes.
+- The TNT can be in solid ground or cave walls and floors, but only in natural blocks.
 - Players start with no tools, and there is no time limit. Smelting iron or raiding a nearby
   village for ingots is part of the game.
-- What happens when someone digs up the TNT is also chosen when starting, for either mode:
-  become a helper (as now), or the team loses 10% of its flag total (a first value to tune).
-
-Suggested, waiting for an answer:
-- With the flag penalty, the digger is still knocked out and respawns at the start, but can
-  keep flagging. The TNT stays where it is. If the penalty uses the last flags, it explodes.
-- 80 flags underground, so the penalty is 8. Surface stays at 60, so the penalty is 6.
-- The start screen remembers the last choices. The first time, it is surface and helper.
-- Clues stay as they are. Distance already includes depth, so TNT 30 blocks down can't show
-  better than yellow WARM from the surface. No "up" or "down" hint at first.
-- The TNT is never bedrock, water, lava or a built block.
+- Clues are unchanged. Distance already includes depth. No "up" or "down" hint at first.
 
 ## Later
-- Underground mode at 64 blocks down, once 32 has been played.
+- Underground mode deeper than 8 blocks: 32 blocks down, then 64.
 - Hostile mobs as a difficulty setting.
 - A "Large" 256x256 arena in the wand menu, with more flags.
 - Timed mode, competition mode, difficulty levels, other arena sizes.
@@ -124,6 +120,8 @@ Suggested, waiting for an answer:
 - Works alongside the Villager News add-on, including in a village. Starting a game in its
   Santa dimension was refused with the Overworld message, as intended.
 - Wand teleport (version 0.2.0): tested in the game, works great.
+- Underground mode and the flag penalty (version 0.3.0): built and passes simulated tests, not
+  yet tried in the game.
 
 ## Working on it
 - `npm run local-deploy` builds and copies the pack into Minecraft on the laptop.

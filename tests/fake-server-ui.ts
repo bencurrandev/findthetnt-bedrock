@@ -1,5 +1,5 @@
 /** Stand-in menus that press the buttons a test has lined up. */
-export const presses: (number | undefined)[] = [];
+export const presses: (number | number[] | undefined)[] = [];
 export const shown: string[] = [];
 /** The buttons on the newest menu. */
 export let buttons: string[] = [];
@@ -32,3 +32,24 @@ class FakeForm {
 }
 export class ActionFormData extends FakeForm {}
 export class MessageFormData extends FakeForm {}
+
+/** The choices already picked on the newest form with dropdowns. */
+export let defaults: number[] = [];
+/** Pressing the button without changing anything keeps the defaults. */
+export const SUBMIT = -1;
+export class ModalFormData extends FakeForm {
+  private picked: number[] = [];
+  dropdown(_label: string, _items: string[], options: { defaultValueIndex: number }) {
+    this.picked.push(options.defaultValueIndex);
+    return this;
+  }
+  submitButton() {
+    return this;
+  }
+  async show() {
+    const { selection } = await super.show();
+    defaults = this.picked;
+    const formValues = selection === SUBMIT ? this.picked : selection;
+    return { selection: undefined, formValues };
+  }
+}

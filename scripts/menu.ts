@@ -1,10 +1,29 @@
 import { Player } from "@minecraft/server";
-import { ActionFormData, MessageFormData } from "@minecraft/server-ui";
-import { flagsLeft, isRoundRunning, startRound, stopRound } from "./round";
+import { ActionFormData, MessageFormData, ModalFormData } from "@minecraft/server-ui";
+import { MAX_DEPTH, flagsLeft, isRoundRunning, startRound, stopRound } from "./round";
+import { lastSettings } from "./settings";
 import { destinationFor, teleportTo } from "./teleport";
 
 /** Players with the menu open. One tap of the wand can send two events, so this stops it opening twice. */
 const menuOpen = new Set<string>();
+
+/** Asks how to play, with the last game's choices already picked. */
+async function showGameChoices(player: Player): Promise<void> {
+  const last = lastSettings();
+  const { formValues } = await new ModalFormData()
+    .title("New game")
+    .dropdown("Where is the TNT hidden?", ["On the surface", `Underground (up to ${MAX_DEPTH} blocks down)`], {
+      defaultValueIndex: Number(last.underground),
+    })
+    .dropdown("If someone digs up the TNT", ["They become a helper", "The team loses 10% of its flags"], {
+      defaultValueIndex: Number(last.digCostsFlags),
+    })
+    .submitButton("Start game")
+    .show(player);
+  if (!formValues) return;
+  const [place, digRule] = formValues;
+  await startRound(player, { underground: place === 1, digCostsFlags: digRule === 1 });
+}
 
 async function showStartMenu(player: Player): Promise<void> {
   const destination = destinationFor(player, false);
@@ -14,7 +33,7 @@ async function showStartMenu(player: Player): Promise<void> {
     .button("Start game");
   if (destination) form.button(destination.label);
   const { selection } = await form.show(player);
-  if (selection === 0) await startRound(player);
+  if (selection === 0) await showGameChoices(player);
   if (selection === 1 && destination) await teleportTo(player, destination);
 }
 
