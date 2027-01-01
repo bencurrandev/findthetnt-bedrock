@@ -16,6 +16,7 @@ import {
   watchTask,
 } from "@minecraft/core-build-tasks";
 import path from "path";
+import { version } from "./package.json";
 
 // Setup env variables
 setupEnvironment(path.resolve(__dirname, ".env"));
@@ -42,7 +43,7 @@ const copyTaskOptions: CopyTaskParameters = {
 
 const mcaddonTaskOptions: ZipTaskParameters = {
   ...copyTaskOptions,
-  outputFile: `./dist/packages/${projectName}.mcaddon`,
+  outputFile: `./dist/packages/${projectName}_v${version}.mcaddon`,
 };
 
 // Lint

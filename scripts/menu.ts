@@ -3,6 +3,7 @@ import { ActionFormData, MessageFormData, ModalFormData } from "@minecraft/serve
 import { MAX_DEPTH, flagsLeft, isRoundRunning, startRound, stopRound } from "./round";
 import { lastSettings } from "./settings";
 import { destinationFor, teleportTo } from "./teleport";
+import { VERSION } from "./version";
 
 /** Players with the menu open. One tap of the wand can send two events, so this stops it opening twice. */
 const menuOpen = new Set<string>();
@@ -29,7 +30,9 @@ async function showStartMenu(player: Player): Promise<void> {
   const destination = destinationFor(player, false);
   const form = new ActionFormData()
     .title("TNT Hunt")
-    .body("Find the hidden TNT before your team runs out of flags!\n\nThe arena will appear somewhere around you.")
+    .body(
+      `Find the hidden TNT before your team runs out of flags!\n\nThe arena will appear somewhere around you.\n\n§7Version ${VERSION}`
+    )
     .button("Start game");
   if (destination) form.button(destination.label);
   const { selection } = await form.show(player);

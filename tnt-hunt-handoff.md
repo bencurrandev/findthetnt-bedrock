@@ -126,7 +126,9 @@ behaviour pack using the Script API (TypeScript, from Microsoft's ts-starter). I
 ## Working on it
 - `npm run local-deploy` builds and copies the pack into Minecraft on the laptop.
 - `npm test` checks the rules and plays simulated rounds. `npm run lint` checks the code style.
-- `npm run mcaddon` makes `dist/packages/tnt_hunt.mcaddon`.
+- `npm run mcaddon` makes `dist/packages/tnt_hunt_v<version>.mcaddon`.
+- Raise the version for every build that goes to the iPads or Realm, or Minecraft ignores it. It is in
+  `scripts/version.ts`, `package.json` and both manifests (numbers and description). `npm test` checks they match.
 - For testing: `/scriptevent tnthunt:reveal` shows where the TNT is and `/scriptevent tnthunt:stop`
   ends the round (both need cheats on).
 ## Install and test notes (verify before relying on them)
